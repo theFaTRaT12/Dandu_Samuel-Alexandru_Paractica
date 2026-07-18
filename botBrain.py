@@ -76,6 +76,13 @@ def FindBestMove(board, depth, visited=None):
 
     return chosen, bestScore
 
+def FindMatchingMove(board, targetPlacement):
+    for move in board.legal_moves:
+        candidate = board.copy()
+        candidate.push(move)
+        if candidate.board_fen() == targetPlacement:
+            return move
+    return None
 
 def main():
     state = bot.GetState()

@@ -249,6 +249,13 @@ def GetPosStartEnd(boardRegion, orientation):
 
     return sx, sy, ex, ey
 
+def CheckIfOppMoved(prevFen, orientation):
+    state = GetState()
+    newFen = StateToFEN(state, orientation).split(' ')[0]
+
+    if newFen != prevFen.split(' ')[0]:
+        return True, newFen
+    return False, prevFen
 
 
 def main():
