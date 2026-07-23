@@ -1,6 +1,7 @@
 import chess
 import botEyesAndHand as bot
 import random
+import chess.polyglot
 
 
 PIECE_VALUES = {
@@ -11,6 +12,8 @@ PIECE_VALUES = {
     chess.QUEEN: 9,
     chess.KING: 10
 }
+
+transpositionTable = {}
 
 def Evaluate(board):
     if board.is_checkmate():
@@ -24,13 +27,31 @@ def Evaluate(board):
         score -= value * len(board.pieces(piece_type, chess.BLACK))
     return score
 
+def OrderMoves(board):
+    def moveScore(move):
+        if board.is_capture(move):
+            victim = board.piece_at(move.to_square)
+            attacker = board.piece_at(move.from_square)
+            v = PIECE_VALUES.get(victim.piece_type, 0) if victim else 0
+            a = PIECE_VALUES.get(attacker.piece_type, 0) if attacker else 0
+            return 100 + v * 10 - a
+        return 0
+    return sorted(board.legal_moves, key=moveScore, reverse=True)
+
 def Minimax(board, depth, alfa, beta, maxim):
     if depth == 0 or board.is_game_over():
         return Evaluate(board)
+    
+    key = chess.polyglot.zobrist_hash(board)
+    cached = transpositionTable.get(key)
+    if cached is not None and cached[0] >= depth:
+        return cached[1]
+    
+    moves = OrderMoves(board)
 
     if maxim:
         best = -float('inf')
-        for move in board.legal_moves:
+        for move in moves:
             board.push(move)
             score = Minimax(board, depth - 1, alfa, beta, False)
             board.pop()
@@ -38,10 +59,9 @@ def Minimax(board, depth, alfa, beta, maxim):
             alfa = max(alfa, best)
             if beta <= alfa:
                 break
-        return best
     else:
         best = float('inf')
-        for move in board.legal_moves:
+        for move in moves:
             board.push(move)
             score = Minimax(board, depth - 1, alfa, beta, True)
             board.pop()
@@ -49,7 +69,9 @@ def Minimax(board, depth, alfa, beta, maxim):
             beta = min(beta, best)
             if beta <= alfa:
                 break
-        return best
+
+    transpositionTable[key] = (depth, best)
+    return best
 
 def FindBestMove(board, depth, visited=None):
     if visited is None:
